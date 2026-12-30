@@ -60,6 +60,10 @@ const PARTS = {
   impact: () => { const b = make(2.6, 1, false); kick(b, 0, 0.9, 90); noise(b, 0, { v: 0.5, dec: 2.6, lo: 0.6, hi: 0.05, d: 2.4 }); room(b, 0.5, 0.86); return b; },
   ting: () => { const b = make(0.5, 1, false); [[2310, 0.1, 13], [3790, 0.07, 18], [5230, 0.05, 26]].forEach(([f, v, d]) => { for (let i = 0; i < b.n; i++) b.ch[0][i] += Math.sin(TAU * f * i / SR) * v * Math.exp(-i / SR * d) * Math.min(1, (b.n - i) / 900); }); return b; },
   thud: () => { const b = make(0.25, 1, false); note(b, { t: 0, d: 0.16, m: 38, v: 0.5, wave: 'tri', dec: 22, cut: 700 }); noise(b, 0, { v: 0.25, dec: 50, lo: 0.12, d: 0.12 }); return b; },
+  // For the lessons that wait: one drum, one bass note, one plucked note
+  thump: () => { const b = make(0.45, 1, false); kick(b, 0, 0.9); snare(b, 0, 0.25); return b; },
+  bump: () => { const b = make(0.7, 1, false); note(b, { t: 0, d: 0.4, m: 41, v: 0.5, n: 2, spread: 0.06, cut: 300, dip: 1600, fall: 11, res: 0.5, r: 0.2 }); return b; },
+  pluck: () => { const b = make(1.4, 2, false); note(b, { t: 0, d: 0.5, m: 72, v: 0.3, n: 3, spread: 0.08, cut: 1500, dip: 5000, fall: 9, dec: 4, r: 0.2, wide: 0.5 }); room(b, 0.5, 0.75); return b; },
   clunk: () => { const b = make(1.2, 1, false); kick(b, 0, 0.5, 60); [0, 0.07].forEach(t => noise(b, t, { v: 0.4, dec: 70, lo: 0.4, hi: 0.05, d: 0.08 })); [1240, 1866, 2790].forEach((f, k) => { for (let i = 0; i < b.n; i++) b.ch[0][i] += Math.sin(TAU * f * i / SR) * 0.05 * Math.exp(-i / SR * (7 + k * 4)); }); room(b, 0.35, 0.7); return b; },
   last: () => { const b = make(5, 2, false); [29, 41, 53, 60, 63, 67, 72, 79].forEach(m => note(b, { t: 0, d: 2.5, m, v: 0.15, n: 5, spread: 0.12, cut: 700, dip: 5200, fall: 1.6, dec: 0.8, r: 1.8, wide: 1 })); room(b, 0.8, 0.88); return b; },
 };

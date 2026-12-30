@@ -2,7 +2,7 @@
 import { SR, NAMES } from './synth.js';
 import { LANES, BAR } from './song.js';
 const LOOP = { flip: 'drums', steer: 'bass', wind: 'lead' }, DROP = { flip: 'xDrums', steer: 'xBass', wind: 'xLead' };
-const LEVEL = { tick: 1.1, pad: 0.8, drums: 0.95, bass: 0.58, lead: 1.35, xDrums: 0.8, xBass: 0.5, xChords: 1, xLead: 1.15, xArp: 1.3, riser: 1, impact: 0.8, ting: 0.45, thud: 0.6, clunk: 0.6, last: 1 };
+const LEVEL = { tick: 1.1, pad: 0.8, drums: 0.95, bass: 0.58, lead: 1.35, xDrums: 0.8, xBass: 0.5, xChords: 1, xLead: 1.15, xArp: 1.3, riser: 1, impact: 0.8, ting: 0.45, thump: 0.8, bump: 0.8, pluck: 1.1, thud: 0.6, clunk: 0.6, last: 1 };
 export class Audio {
   constructor(src) {
     this.raw = {}; this.ready = new Promise(ok => { const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url); w.onmessage = e => { this.raw[e.data.name] = e.data; this.part?.(Object.keys(this.raw).length / NAMES.length); if (Object.keys(this.raw).length === NAMES.length) { w.terminate(); URL.revokeObjectURL(url); ok(); } }; });
@@ -14,10 +14,10 @@ export class Audio {
     return this.ctx.resume();
   }
   buffer(name) { this.bufs ??= {}; if (!this.bufs[name]) { const r = this.raw[name], b = this.ctx.createBuffer(r.ch.length, r.n, SR); r.ch.forEach((c, i) => b.copyToChannel(c, i)); this.bufs[name] = b; } return this.bufs[name]; }
-  start(skip = 0) {   // skip: tests begin in the middle
-    this.halt(); const c = this.ctx; this.t0 = c.currentTime + 0.25 - skip; this.off = null; this.end = 0; this.live = []; this.g = {};
-    const loop = (n, at, vol, muffled) => { const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); s.buffer = this.buffer(n); s.loop = true; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = muffled ? 260 : 19000; g.gain.value = vol * LEVEL[n]; s.connect(f).connect(g).connect(this.out); s.start(Math.max(at, c.currentTime), Math.max(0, c.currentTime - at) % 8); this.live.push(s); return { g: g.gain, f: f.frequency, n }; };
-    this.loop = loop; for (const n of ['tick', 'pad', 'drums', 'bass', 'lead']) this.g[n] = loop(n, this.t0, n === 'tick' ? 1 : n === 'pad' ? 0.8 : 0, true); this.g.tick.f.value = 19000; this.g.pad.f.value = 1400;
+  start({ skip = 0, rate = 1, wait = false, band = [] } = {}) {   // skip: begin in the middle; rate: how fast; wait: only the background; band: parts that play along
+    this.halt(); const c = this.ctx; this.rate = rate; this.t0 = c.currentTime + 0.25 - skip / rate; this.off = null; this.end = 0; this.live = []; this.g = {};
+    const loop = (n, at, vol, muffled) => { const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); s.buffer = this.buffer(n); s.loop = true; f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = muffled ? 260 : 19000; g.gain.value = vol * LEVEL[n]; s.connect(f).connect(g).connect(this.out); s.playbackRate.value = this.rate; s.start(Math.max(at, c.currentTime), Math.max(0, c.currentTime - at) * this.rate % 8); this.live.push(s); return { g: g.gain, f: f.frequency, n }; };
+    this.loop = loop; for (const n of ['tick', 'pad', 'drums', 'bass', 'lead']) this.g[n] = loop(n, this.t0, n === 'tick' ? (wait ? 0 : 1) : n === 'pad' ? 0.8 : 0, true); for (const k of band) this.layer(k, 1); this.g.tick.f.value = 19000; this.g.pad.f.value = 1400;
   }
   halt() { for (const s of this.live ?? []) try { s.stop(); } catch {} this.live = []; }
   turn(n, vol, open, slow = 0.02) { const p = this.g[n]; if (!p) return; const t = this.ctx.currentTime; p.g.setTargetAtTime(vol * LEVEL[n], t, slow); p.f.setTargetAtTime(open ? 19000 : 300, t, open ? 0.012 : 0.05); }
@@ -26,16 +26,16 @@ export class Audio {
   shot(n, vol = 1, at = 0, rate = 1) { if (!this.raw[n]) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.buffer(n); s.playbackRate.value = rate; g.gain.value = vol * LEVEL[n]; s.connect(g).connect(this.out); s.start(at); this.live.push(s); if (this.live.length > 40) this.live = this.live.filter(x => x.loop || x === s || !x.over); s.onended = () => { s.over = true; }; return g.gain; }
   // The answer to a touch comes late over Bluetooth, so there it stays silent; the music itself never does.
   touch(n, vol, rate) { if (this.lag() < 0.09) this.shot(n, vol, 0, rate); }
-  rise(drop) {   // the break: everything thins out while the noise climbs, and the big part is set to the exact moment
-    const c = this.ctx, at = this.t0 + drop, now = c.currentTime; this.shot('riser', 1, Math.max(now, at - 4));
+  rise(drop, bars = 16) {   // the break: everything thins out while the noise climbs, and the big part is set to the exact moment
+    const c = this.ctx, r = this.rate, at = this.t0 + drop / r, now = c.currentTime; this.shot('riser', 1, Math.max(now, at - 4 / r), r);
     for (const n of ['tick', 'pad', 'drums', 'bass', 'lead']) { const p = this.g[n]; p.g.cancelScheduledValues(now); p.g.setTargetAtTime(n === 'pad' ? 0.7 : n === 'lead' ? 0.6 : 0, now, n === 'lead' ? 1.2 : 0.25); p.f.setTargetAtTime(n === 'lead' ? 500 : 3000, now, 1); p.g.setTargetAtTime(0, at - 0.12, 0.02); }
-    this.shot('impact', 1, at); for (const n of ['xDrums', 'xBass', 'xChords', 'xLead', 'xArp']) this.g[n] = this.loop(n, at, n === 'xArp' ? 0 : 1, false); this.g.xArp.g.setValueAtTime(LEVEL.xArp, at + 4 * BAR);
-    this.end = at + 16 * BAR;
+    this.shot('impact', 1, at); for (const n of ['xDrums', 'xBass', 'xChords', 'xLead', 'xArp']) this.g[n] = this.loop(n, at, n === 'xArp' ? 0 : 1, false); this.g.xArp.g.setValueAtTime(LEVEL.xArp, at + 4 * BAR / r);
+    this.end = at + bars * BAR / r;
     for (const n of ['xDrums', 'xBass', 'xChords', 'xLead', 'xArp']) this.g[n].g.setValueAtTime(0, this.end); this.shot('last', 1, this.end); this.shot('impact', 0.8, this.end);
   }
   lag() { const c = this.ctx; return c ? Math.min(0.5, c.outputLatency || c.baseLatency || 0) : 0; }
   // Time in the song that is heard at this moment of the page's clock. Smooth, because the sound card reports its clock in steps.
-  time(ms = performance.now()) { const raw = this.ctx.currentTime - performance.now() / 1000; this.off = this.off === null || Math.abs(raw - this.off) > 0.06 ? raw : this.off + (raw - this.off) * 0.04; return ms / 1000 + this.off - this.t0 - this.lag() - (this.shift || 0); }
+  time(ms = performance.now()) { const raw = this.ctx.currentTime - performance.now() / 1000; this.off = this.off === null || Math.abs(raw - this.off) > 0.06 ? raw : this.off + (raw - this.off) * 0.04; return (ms / 1000 + this.off - this.t0 - this.lag() - (this.shift || 0)) * this.rate; }
   async pause() { await this.ctx?.suspend(); } async go() { this.off = null; await this.ctx?.resume(); this.off = null; }
 }
 export { LANES };

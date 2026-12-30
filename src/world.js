@@ -15,7 +15,7 @@ export class World {
 
   aimed(e, t) {   // where every pane should be now
     const full = this.w > this.h * 0.72 ? this.h * 0.62 : this.w, x0 = (this.w - full) / 2, g = 8, area = { x: x0 + g, y: this.top, w: full - 2 * g, h: this.h - this.top - g }, out = {};
-    if (e.phase === 'drop' || e.phase === 'end') return { all: { x: x0, y: 0, w: full, h: this.h } };
+    if (e.phase === 'drop' || e.phase === 'end') { const y = e.plan ? this.top : 0; return { all: { x: x0, y, w: full, h: this.h - y } }; }
     const locked = ['flip', 'steer', 'wind'].filter(k => ['locked', 'wobble'].includes(e.lanes[k].state)), live = ['steer', 'wind', 'flip'].filter(k => ['play', 'demo'].includes(e.lanes[k].state));
     if (!live.length) { const u = e.drop ? clamp(1 - (e.drop - t) / 4, 0, 1) : 0, gap = g + u * u * 16, h = (area.h - 2 * gap) / 3; locked.forEach((k, i) => { const s = u * u * 7, q = t * 40 + i * 2; out[k] = { x: area.x + u * u * 14 + Math.sin(q) * s, y: area.y + i * (h + gap) + Math.cos(q * 1.3) * s, w: area.w - u * u * 28, h }; }); return out; }
     const sh = locked.length ? Math.min(area.h * 0.21, 170) : 0; let x = area.x; const weight = locked.map(k => e.lanes[k].state === 'wobble' ? 1.5 : 1), sum = weight.reduce((a, b) => a + b, 0);
@@ -50,16 +50,16 @@ export class World {
     const { flip, steer, wind } = e.lanes, drop = e.phase === 'drop' || e.phase === 'end', next = flip.notes.find(n => !n.done && n.t > t - 0.12);
     if (flip.state === 'wobble' && t - this.coin.rattle > 0.5) this.coin.rattle = t; this.coin.update(t, next, flip.state !== 'locked');
     this.tunnel.update(t, steer.state === 'play' ? theta : e.own(t), steer.notes, dt);
-    const auto = wind.state === 'locked'; if (auto) { const ns = wind.notes; let a = null, b = null; for (const n of ns) { if (n.t <= t) a = n; else { b = n; break; } } if (a && b) { const u = smooth((t - a.t) / (b.t - a.t)); this.pins.finger = this.pins.place(a).lerp(this.pins.place(b), u); } } else this.pins.finger = finger;
+    const auto = wind.state !== 'play'; if (auto) { const ns = wind.notes; let a = null, b = null; for (const n of ns) { if (n.t <= t) a = n; else { b = n; break; } } if (a && b) { const u = smooth((t - a.t) / (b.t - a.t)); this.pins.finger = this.pins.place(a).lerp(this.pins.place(b), u); } } else this.pins.finger = finger;
     if (this.rects.wind || drop) { const r = drop ? this.rects.all : this.rects.wind, asp = r.w / r.h, H = asp > 1 ? 2.3 : 4; this.pins.half = [Math.min(H * asp * (asp > 1 ? 0.8 : 0.74), 3.2), H * (drop ? 0.55 : 0.64)]; }
     this.pins.update(t, wind.notes, !auto, dt, drop); if (drop) this.journey(t, e);
     else { for (const k of LANES) this.toy[k].group.position.set(0, 0, 0); this.tc.visible = this.tb.visible = false; this.coin.coin.visible = this.tunnel.ball.visible = this.pins.ball.visible = true; }
   }
   journey(t, e) {   // four rounds along one road; every round the toys are set up again further on
-    const beats = (t - e.drop) / BEAT, n = clamp(Math.floor(beats / 16), 0, 4), p = beats - n * 16, asp = this.rects.all ? this.rects.all.w / this.rects.all.h : 0.5, z = -n * L, last = n === 4;
+    const beats = (t - e.drop) / BEAT, n = clamp(Math.floor(beats / 16), 0, e.rounds), p = beats - n * 16, asp = this.rects.all ? this.rects.all.w / this.rects.all.h : 0.5, z = -n * L, last = n === e.rounds;
     const away = 1 - ease(p, 13.3, 15.2);   // the next pieces slide into place as this one ends
-    this.coin.group.position.set(0, p > 10 ? -24 * away : 0, p > 10 ? z - L : z); this.tunnel.group.position.set(0, TY + (p > 9.2 ? 34 * away : 0), (p > 9.2 ? z - L : z) + TZ); this.dark = n < 4 && p > 8.1 && p < 14.9; this.pins.group.position.set(0, 0, z + BZ);
-    const between = p > 9.2 && p < 13.3; this.coin.group.visible = !between; this.tunnel.group.visible = !last && !between && !(n === 3 && p > 9.2); this.pins.group.visible = !last && p > 4; const c = this.cams.all, A = this.pose('flip', asp, z), B = this.pose('steer', asp, z + TZ, TY), P = this.pose('wind', asp, z + BZ), D = this.pose('flip', asp, z - L);
+    this.coin.group.position.set(0, p > 10 ? -24 * away : 0, p > 10 ? z - L : z); this.tunnel.group.position.set(0, TY + (p > 9.2 ? 34 * away : 0), (p > 9.2 ? z - L : z) + TZ); this.dark = !last && p > 8.1 && p < 14.9; this.pins.group.position.set(0, 0, z + BZ);
+    const between = p > 9.2 && p < 13.3; this.coin.group.visible = !between; this.tunnel.group.visible = !last && !between && !(n === e.rounds - 1 && p > 9.2); this.pins.group.visible = !last && p > 4; const c = this.cams.all, A = this.pose('flip', asp, z), B = this.pose('steer', asp, z + TZ, TY), P = this.pose('wind', asp, z + BZ), D = this.pose('flip', asp, z - L);
     let u, from, to; if (last) { this.set(c, A, asp); const w = smooth(p / 3) * (1 - smooth((p - 4.4) / 1.6)); c.position.y += w * 1.2; c.lookAt(0, 0.95 + w * 3.2, z); c.updateMatrixWorld(); from = to = 'flip'; u = 0; }
     else if (p < 7) { u = ease(p, 3.05, 4.4); this.set(c, A, asp, B, u); from = 'flip'; to = 'steer'; } else if (p < 14) { u = ease(p, 7.2, 8.6); this.set(c, B, asp, P, u); from = 'steer'; to = 'wind'; } else { u = ease(p, 14.15, 15.6); this.set(c, P, asp, D, u); from = 'wind'; to = 'flip'; }
     this.bg = this.col[from].clone().lerp(this.col[to], u);

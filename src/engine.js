@@ -1,12 +1,12 @@
 // The rules, without picture or sound. The caller tells it the time in the song and what the fingers do; it answers with events.
 import { BEAT, BAR, LANES, DROP_BARS, barOf, dropRound, rewind } from './song.js';
-export const WINDOW = { good: 0.14, perfect: 0.06, pin: 0.16 }, STEER = { perfect: 0.3, good: 0.55 };
+export const WINDOW = { good: 0.17, perfect: 0.06, pin: 0.16 }, STEER = { perfect: 0.3, good: 0.55 };
 const NEED = { flip: 16, steer: 20, wind: 24 }, LONGEST = { flip: 10, steer: 18, wind: 14 };
 const smooth = x => (x = Math.min(1, Math.max(0, x)), x * x * (3 - 2 * x));
 
 export class Engine {
   constructor() {
-    rewind(); this.t = -1; this.nextBar = 0; this.phase = 'flip'; this.events = []; this.theta = 0; this.misses = []; this.offsets = []; this.drop = null;
+    rewind(); this.t = -1; this.nextBar = 0; this.phase = 'flip'; this.events = []; this.theta = 0; this.misses = []; this.offsets = []; this.drop = null; this.rounds = DROP_BARS / 4; this.round = dropRound;
     this.lanes = Object.fromEntries(LANES.map(k => [k, { key: k, state: 'off', grip: 0, notes: [], perfect: 0, good: 0, miss: 0, from: null, opened: null }]));
     this.open('flip', 0, 2); this.lanes.flip.state = 'demo'; this.add('flip', 1, 1); this.lanes.flip.notes.sort((a, b) => a.t - b.t);
   }
@@ -37,9 +37,11 @@ export class Engine {
     this.phase = 'break'; this.dropBar = b + 2; this.drop = this.dropBar * BAR; this.held = false; for (const k of LANES) this.lock(k);
     const cut = n => n.t < this.drop - 0.01;
     for (const k of LANES) this.lanes[k].notes = this.lanes[k].notes.filter(cut);
-    for (let r = 0; r < DROP_BARS / 4; r++) { const all = dropRound(r); for (const k of LANES) for (const n of all[k]) this.lanes[k].notes.push({ ...n, lane: k, round: r, drop: true, t: this.drop + (r * 16 + n.b) * BEAT, done: null }); }
-    this.last = this.drop + DROP_BARS * BAR; this.lanes.flip.notes.push({ lane: 'flip', drop: true, round: 4, final: true, b: 0, t: this.last, done: null });
-    this.emit('break', { drop: this.drop });
+    this.setDrop(this.drop); this.emit('break', { drop: this.drop });
+  }
+  setDrop(at) {
+    this.drop = at; for (let r = 0; r < this.rounds; r++) { const all = this.round(r); for (const k of LANES) for (const n of all[k]) this.lanes[k].notes.push({ ...n, lane: k, round: r, drop: true, t: this.drop + (r * 16 + n.b) * BEAT, done: null }); }
+    this.last = this.drop + this.rounds * 4 * BAR; this.lanes.flip.notes.push({ lane: 'flip', drop: true, round: this.rounds, final: true, b: 0, t: this.last, done: null });
   }
   // Which part of the machine the object is in, during the drop.
   segment(t = this.t) { const p = ((t - this.drop) / BEAT) % 16; return t >= this.last - 0.8 ? 'flip' : p < 3.3 ? 'flip' : p < 7.5 ? 'steer' : p < 14.6 ? 'wind' : 'flip'; }
