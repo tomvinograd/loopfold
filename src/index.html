@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#15130f">
+<meta name="description" content="A rhythm game with no falling notes. Flip, steer and wind; each pane plays one part of the song.">
+<meta name="build" content="/*HASH*/">
+<title>Loopfold</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="Loopfold"><meta property="og:description" content="A rhythm game with no falling notes. Flip, steer and wind; each pane plays one part of the song.">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="over"></div>
+<header id="bar" hidden><span id="clock">0:00</span><button id="pause" aria-label="Pause"><i></i><i></i></button></header>
+<section id="title" class="page"><h1>Loop<br>fold</h1><div class="foot"><p>Flip, steer and wind in time. Each pane plays one part of the song.</p><button id="play" class="big">Play</button><button id="setup" class="quiet">Timing</button><small id="version"></small></div></section>
+<section id="stop" class="page sheet" hidden><h2 id="stopped">Paused</h2><div class="foot"><div class="tune"><p id="tunehelp">Pictures ahead of the sound, or behind it?</p><div><button id="less">Earlier</button><output id="shift">0 ms</output><button id="more">Later</button></div></div><button id="resume" class="big">Go on</button><button id="again" class="quiet">Start over</button></div></section>
+<section id="done" class="page sheet" hidden><p id="word"></p><h2 id="score"></h2><div id="parts"></div><p id="notes"></p><div class="foot"><button id="fix" class="quiet" hidden></button><button id="replay" class="big">Play again</button><small id="smooth"></small></div></section>
+<div id="count" hidden></div>
+<script type="module">/*JS*/</script>
+</body>
+</html>

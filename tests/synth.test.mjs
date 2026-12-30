@@ -1,0 +1,9 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { render, NAMES, SR } from '../src/synth.js';
+const all = Object.fromEntries(NAMES.map(n => { const t = performance.now(), b = render(n); return [n, { ...b, ms: performance.now() - t }]; }));
+test('every sound is there, clean, and not too loud', () => { for (const [n, b] of Object.entries(all)) { let top = 0, sum = 0; for (const c of b.ch) for (const v of c) { assert.ok(Number.isFinite(v), n); top = Math.max(top, Math.abs(v)); sum += v * v; } const rms = Math.sqrt(sum / b.n / b.ch.length); console.log(n.padEnd(8), 'peak', top.toFixed(2), 'rms', rms.toFixed(3), Math.round(b.ms) + ' ms'); assert.ok(top > 0.05 && top < 2.2, n + ' ' + top); assert.ok(rms > 0.002, n); } });
+test('loops are exactly four bars and join without a click', () => { for (const [n, b] of Object.entries(all)) if (b.loop) { assert.equal(b.n, 8 * SR, n); for (const c of b.ch) { let step = 0; for (let i = 1; i < b.n; i++) step = Math.max(step, Math.abs(c[i] - c[i - 1])); assert.ok(Math.abs(c[0] - c[b.n - 1]) <= step, n); } } });
+test('single sounds end in silence', () => { for (const [n, b] of Object.entries(all)) if (!b.loop) for (const c of b.ch) assert.ok(Math.abs(c[b.n - 1]) < 0.02, n + ' ' + c[b.n - 1]); });
+test('tune notes are heard at the right height', () => {   // strength at the pitch against its neighbours a half tone away
+  const b = all.lead.ch[0], tune = [72, 77, 80, 79, 77, 80, 77, 75, 72, 75, 80, 82, 84, 82, 79, 75], power = (m, t) => { const f = 440 * 2 ** ((m - 69) / 12); let x = 0, y = 0; for (let i = 0; i < 0.38 * SR; i++) { const v = b[Math.floor(t * SR) + i], w = Math.sin(Math.PI * i / (0.38 * SR)); x += v * w * Math.cos(6.283185 * f * i / SR); y += v * w * Math.sin(6.283185 * f * i / SR); } return Math.hypot(x, y); };
+  tune.forEach((m, i) => assert.ok(power(m, i / 2) > 2 * power(m + 1, i / 2) && power(m, i / 2) > 2 * power(m - 1, i / 2), 'note ' + i));
+});

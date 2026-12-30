@@ -1,0 +1,4 @@
+// Takes the icon from the game's own coin.
+import { open, wait } from '../tests/lib.mjs'; import { copyFileSync } from 'node:fs'; const { p, close } = await open({ w: 512, h: 512, dpr: 1 }); await wait(800);
+await p.evaluate(() => { document.querySelector('#title').hidden = true; const { world: w } = loopfold, u = w.coin.update.bind(w.coin); w.coin.update = () => { u(0, null, false); w.coin.coin.position.set(0, 1.75, 0); w.coin.coin.quaternion.setFromAxisAngle({ x: 0.93, y: 0, z: 0.36 }, 1.02); w.coin.shadow.material.opacity = 0.45; }; const pose = w.pose.bind(w); w.pose = (...a) => { const q = pose(...a); q.f = 0.52; q.l.y = 0.75; return q; }; }); await wait(300);
+await p.screenshot({ path: 'docs/icon-512.png' }); for (const [s, f] of [[192, 'icon-192.png'], [180, 'apple-touch-icon.png']]) { await p.setViewport({ width: s, height: s, deviceScaleFactor: 1 }); await wait(400); await p.screenshot({ path: 'docs/' + f }); } await close();

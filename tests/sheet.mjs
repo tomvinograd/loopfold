@@ -1,0 +1,4 @@
+// Puts pictures side by side: node tests/sheet.mjs out.jpg a.jpg b.jpg ...
+import puppeteer from 'puppeteer-core'; import { readFileSync } from 'node:fs'; const [out, ...f] = process.argv.slice(2);
+const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true }), p = await b.newPage(); await p.setViewport({ width: 1640, height: 740 * Math.ceil(f.length / 5) });
+await p.setContent('<body style="margin:0;display:flex;flex-wrap:wrap;gap:8px;background:#777;font:14px sans-serif">' + f.map(x => `<div><img style="width:318px;display:block" src="data:image/${x.endsWith('png') ? 'png' : 'jpeg'};base64,${readFileSync(x, 'base64')}">${x.split('/').pop()}</div>`).join('')); await p.screenshot({ path: out, type: 'jpeg', quality: 80 }); await b.close();

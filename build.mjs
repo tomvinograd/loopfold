@@ -1,0 +1,10 @@
+// Puts everything (code, 3D library, sound maker, font, style) into one file: docs/index.html. The version is the number of the commit this goes into.
+import { build } from 'esbuild'; import { readFileSync, writeFileSync, copyFileSync, existsSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { execSync } from 'node:child_process';
+const git = c => { try { return execSync('git ' + c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } }, PARTS = 'src build.mjs package-lock.json', fresh = !!git('status --porcelain -- ' + PARTS);
+const version = +(git('rev-list --count ' + (fresh ? 'HEAD' : git('log -1 --format=%H -- ' + PARTS))) || 0) + (fresh ? 1 : 0);
+const pack = async (entry, define = {}) => (await build({ entryPoints: [entry], bundle: true, minify: true, format: 'esm', target: 'es2022', define, write: false })).outputFiles[0].text;
+const worker = await pack('src/worker.js'), js = await pack('src/main.js', { VERSION: String(version), WORKER: JSON.stringify(worker) });
+const fonts = [500, 600, 700].map(w => `@font-face{font-family:Familjen;font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${readFileSync(`node_modules/@fontsource/familjen-grotesk/files/familjen-grotesk-latin-${w}-normal.woff2`, 'base64')})}`).join('\n');
+const html = readFileSync('src/index.html', 'utf8').replace('/*CSS*/', () => fonts + readFileSync('src/style.css', 'utf8')).replace('/*JS*/', () => js.replaceAll('</script', '<\\/script'));
+copyFileSync('src/manifest.webmanifest', 'docs/manifest.webmanifest'); writeFileSync('docs/.nojekyll', ''); const sum = createHash('sha256').update(html).update(readFileSync('src/sw.js')); for (const f of ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) if (existsSync('docs/' + f)) sum.update(readFileSync('docs/' + f));
+const hash = sum.digest('hex').slice(0, 12); writeFileSync('docs/index.html', html.replace('/*HASH*/', hash)); writeFileSync('docs/sw.js', readFileSync('src/sw.js', 'utf8').replaceAll('/*HASH*/', hash)); console.log('version', version, Math.round(html.length / 1024) + ' KB');
