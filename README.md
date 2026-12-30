@@ -1,12 +1,32 @@
 # Loopfold
 
-A rhythm game for phones with no falling notes. The screen is divided into panes. Each pane has its own motion and plays its own part of the song: flick a coin (drums), steer a ball through a tunnel (bass), wind a thread around pins (melody). A part played well for a few bars locks and goes on by itself, while a new pane opens. In the drop all panes become one machine.
+A rhythm game for phones with no falling notes. The screen is divided into panes. Each pane has its own motion and plays its own kind of sound. A pane that was played well locks and goes on by itself, while a new one opens. In the drop, all panes become one machine.
 
 Play: https://tomvinograd.github.io/loopfold/
 
-- `src/song.js` the moves, `src/engine.js` the rules (no picture, no sound), `src/synth.js` makes every sound with arithmetic
-- `src/world.js` panes and cameras, `src/toys.js` the 3D things, `src/main.js` fingers and pages
-- `npm run build` writes everything into `docs/` (the site). `npm test` checks rules and sounds.
-- `node tests/hands.mjs 0 26 start` plays a part with real touches in Chrome, `tests/speed.mjs` measures speed on a slowed processor, `tests/pages.mjs` checks pause and small screens
+| Motion | What you do | What it stands for |
+|---|---|---|
+| Coin | flick | the beat |
+| Ball | steer into the gaps | the low pulse |
+| Thread | hold and wind around pins | the tune |
+| Sling | pull, let go on the hit | lonely big hits |
+| Dial | twist left and right | quick runs of notes |
+| Press | press and hold | long sounds |
+| Pads | tap | chopped and drummed sounds |
 
-`src/lesson.js` holds the lessons: every motion first waits for the player, then goes slowly with the music, then at full speed. `src/hand.js` is the hand that shows the motion; the tests play with that same hand.
+## A game from a song
+
+- `src/analyze.cjs` listens to a finished song (copied from Keyfall: beat, sounds, tune, long sounds). `src/chart.js` turns that into a game: it cuts the song into parts, makes the loudest ones the machine, and gives every other part the motion that fits its sounds best (`fits`). A song gets a small kit of motions (4 on Easy, 5 on Normal, 7 on Hard), so nobody has to use everything at once. `src/track.js` plays it.
+- **A player has two fingers.** At most two panes are open at once, and a locked loop comes loose only while one finger is free (`busy` and `settle` in `src/engine.js`).
+- A finished song cannot be taken apart into instruments. A miss turns down the part of the sound where that motion lives, until the next hit.
+- Songs stay on the device (`src/songs.js`). They come from Newgrounds by download (its own page opens; the site does not let others look into it), from a music file, from the Share menu, or from Keyfall in the same browser.
+- **Android app (`android/`):** shows the live site, so the game updates by itself. Newgrounds opens inside it, and a downloaded song goes straight into the game. `android/build.ps1` makes `docs/Loopfold.apk`.
+
+## Code
+
+- `src/song.js` the moves of the first song, `src/engine.js` the rules (no picture, no sound), `src/synth.js` makes every sound of the two built-in songs with arithmetic
+- `src/world.js` panes and cameras, `src/toys.js` and `src/toys2.js` the 3D things, `src/main.js` fingers and pages
+- `src/lesson.js` the lessons: every motion first waits for the player, then goes slowly with the music, then at full speed. `src/hand.js` is the hand that shows the motion; the tests play with that same hand.
+- `npm run build` writes everything into `docs/` (the site). `npm test` checks rules, lessons, sounds and made games.
+- In Chrome with real touches: `tests/hands.mjs` (see its first lines), `tests/pages.mjs`, `tests/library.mjs`, `tests/speed.mjs`, `tests/memory.mjs`. On an Android emulator, with a stand-in for the song page: `android/tests/serve.mjs` and `app.mjs`.
+- `tests/hear.mjs` and `tests/seen.mjs` show what is made of a song of your own. Songs never go into this repository.

@@ -1,10 +1,63 @@
 {
-  "id": "./", "name": "Loopfold", "short_name": "Loopfold", "lang": "en",
+  "id": "./",
+  "name": "Loopfold",
+  "short_name": "Loopfold",
+  "lang": "en",
   "description": "A rhythm game with no falling notes. Flip, steer and wind; each pane plays one part of the song.",
-  "start_url": "./", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "portrait", "background_color": "#d4452b", "theme_color": "#15130f", "categories": ["games", "music"],
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "portrait",
+  "background_color": "#d4452b",
+  "theme_color": "#15130f",
+  "categories": [
+    "games",
+    "music"
+  ],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            "audio/*",
+            ".mp3",
+            ".m4a",
+            ".wav",
+            ".ogg",
+            ".flac",
+            ".aac"
+          ]
+        }
+      ]
+    }
+  }
 }

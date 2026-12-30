@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.tomsstuff.loopfold'
+    compileSdk 34
+    defaultConfig { applicationId 'com.tomsstuff.loopfold'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+    buildTypes {
+        debug { applicationIdSuffix '.test' }   // for the tests: opens another address, and can be driven from the computer
+        release { minifyEnabled false; signingConfig signingConfigs.debug }   // the local key, so the APK installs directly
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}

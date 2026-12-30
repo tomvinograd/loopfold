@@ -1,2 +1,6 @@
 node_modules/
 tests/out/
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/

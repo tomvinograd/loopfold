@@ -1,5 +1,5 @@
 // The song on paper: tempo, tune, and which moves each pane asks for. Times are in seconds, beats in quarter notes.
-export const BEAT = 0.5, BAR = 2, LANES = ['flip', 'steer', 'wind'];
+export const BEAT = 0.5, BAR = 2, LANES = ['flip', 'steer', 'wind', 'pull', 'turn', 'hold', 'pads'];
 export const DROP_BARS = 16;
 // Tune while winding, four bars. One pin for each note; the pins lie so that higher notes are mostly higher on the board.
 export const TUNE = [72, 77, 80, 79, 77, 80, 77, 75, 72, 75, 80, 82, 84, 82, 79, 75];
@@ -11,7 +11,12 @@ const gap = () => GAPS[gapAt++ % GAPS.length];
 export const rewind = () => { gapAt = 0; };
 
 // Moves of one bar. age = bars since the pane started to ask for something.
-export function barOf(lane, bar, age, duo) {
+export function barOf(lane, bar, age, duo, hard) {
+  if (lane === 'hold') return [0].flatMap(b => [{ b, len: 1 }, { b: b + 2, tail: true }]); if (lane === 'pads') return [0, 1, 2, 3].map(b => ({ b, pad: b }));
+  if (lane === 'pull') return [0].map(b => ({ b, from: 1 })); if (lane === 'turn') return [0, 1, 2, 3].map(b => ({ b, dir: b % 2 ? -1 : 1 }));
+  if (hard && lane === 'flip') return [[0, 1, 2, 2.5, 3], [0, 0.5, 1, 2, 3], [0, 1, 1.5, 2, 3], [0, 1, 2, 2.5, 3, 3.5]][age % 4].map(b => ({ b }));
+  if (hard && lane === 'steer') return (duo ? [0, 2] : age % 2 ? [0, 1, 2, 3] : [0, 1.5, 3]).map(b => ({ b, gap: gap() }));
+  if (hard && lane === 'wind') { const k = bar % 4, all = []; for (let b = 0; b < 4; b++) { const [x, y] = PINS[k * 4 + b], at = { b, x, y, m: TUNE[k * 4 + b], figure: bar >> 1 }; all.push(at); if (b === 1 + k % 2 && age > 0) { const [u, v] = PINS[k * 4 + b + 1], dx = u - x, dy = v - y, l = Math.hypot(dx, dy); all.push({ ...at, b: b + 0.5, x: Math.max(-0.95, Math.min(0.95, (x + u) / 2 - dy / l * 0.35)), y: Math.max(-0.9, Math.min(0.9, (y + v) / 2 + dx / l * 0.3)) }); } } return all; }
   if (lane === 'flip') return (age % 4 === 3 ? [0, 1, 2, 2.5, 3] : age === 0 ? [0, 2] : [0, 1, 2, 3]).map(b => ({ b }));
   if (lane === 'steer') return (duo ? (age % 8 < 4 ? [0] : [0, 2]) : age < 2 ? [0, 2] : [0, 1.5, 3]).map(b => ({ b, gap: gap() }));
   const k = bar % 4; return [0, 1, 2, 3].map(b => ({ b, x: PINS[k * 4 + b][0], y: PINS[k * 4 + b][1], m: TUNE[k * 4 + b], figure: bar >> 1 }));

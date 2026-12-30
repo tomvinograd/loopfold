@@ -69,3 +69,13 @@ const PARTS = {
 };
 export const NAMES = Object.keys(PARTS);
 export function render(name) { seed = 1 + NAMES.indexOf(name) * 977; return PARTS[name](); }
+
+// "Long Way Round": the same instruments with another tune, 16 parts of 8 seconds. It is played a little faster than it is written, see SECOND in songs.js.
+const TUNE2 = [[0, 80, 0.9], [1, 79, 0.4], [1.5, 77, 0.9], [2.5, 72, 1.4], [4, 73, 0.4], [4.5, 77, 0.4], [5, 80, 1.4], [6.5, 79, 0.4], [7, 77, 0.9], [8, 75, 1.4], [9.5, 72, 0.4], [10, 75, 0.4], [10.5, 80, 0.4], [11, 82, 0.9], [12, 79, 2.4], [14.5, 77, 0.4], [15, 75, 0.9]];
+export function compose() {
+  seed = 4242; const tune = make(8, 2), S = {}; for (const [q, m, d] of TUNE2) { note(tune, { t: q * B, d: d * B, m, v: 0.24, n: 5, spread: 0.12, cut: 2800, dip: 4500, fall: 6, r: 0.1, wide: 0.7, vib: 0.0025 }); note(tune, { t: q * B, d: d * B, m: m - 12, v: 0.1, wave: 'square', cut: 1800, r: 0.08 }); } echo(tune, 0.375, 0.35, 0.28); room(tune, 0.55, 0.8);
+  for (const n of ['pad', 'drums', 'bass', 'xArp', 'xDrums', 'xBass', 'xChords', 'riser', 'last']) S[n] = render(n); S.tune = tune;
+  const calm = { pad: 0.8, xArp: 1.5 }, walk = { drums: 0.95, bass: 0.58, pad: 0.4 }, big = { xDrums: 0.8, xBass: 0.5, xChords: 1, xArp: 1.1, tune: 1.1 }, plan = [calm, { ...calm, drums: 0.9 }, { ...walk, xArp: 1.2 }, { ...walk, tune: 1.2 }, { pad: 0.8, tune: 1.1, xArp: 0.9 }, { ...calm, riser: 1 }, big, big, { ...walk, xArp: 1.5 }, { ...walk, tune: 1.2 }, { pad: 0.8, tune: 1.1 }, { ...calm, riser: 1 }, big, big, big, big];
+  const L = 8 * SR, n = plan.length * L + 5 * SR, ch = [new Float32Array(n), new Float32Array(n)], lay = (b, at, v) => { for (let c = 0; c < 2; c++) { const x = b.ch[c] ?? b.ch[0], y = ch[c]; for (let i = 0; i < b.n && at + i < n; i++) y[at + i] += x[i] * v; } };
+  plan.forEach((p, i) => { for (const k in p) lay(S[k], i * L + (k === 'riser' ? 4 * SR : 0), p[k]); }); lay(S.last, plan.length * L, 0.9); let top = 0; for (const c of ch) for (let i = 0; i < n; i++) { const v = c[i] * 0.8; c[i] = Math.tanh(v); top = Math.max(top, Math.abs(c[i])); } return { ch, n, top };
+}

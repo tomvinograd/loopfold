@@ -1,6 +1,6 @@
 // Colours and materials. Light is painted into small pictures (matcaps), so phones do not have to work it out.
 import * as THREE from 'three';
-export const INK = '#15130f', C = { flip: '#d4452b', steer: '#0e5558', wind: '#e8dcc3' }, TEXT = { flip: '#fff3de', steer: '#fff3de', wind: '#15130f' };
+export const INK = '#15130f', C = { flip: '#d4452b', steer: '#0e5558', wind: '#e8dcc3', pull: '#1f2f5c', turn: '#e3a52f', hold: '#54203f', pads: '#b4cfc3' }, TEXT = { flip: '#fff3de', steer: '#fff3de', wind: '#15130f', pull: '#fff3de', turn: '#15130f', hold: '#fff3de', pads: '#15130f' };
 export function cap(dark, mid, light, shine = 0) {
   const s = 128, c = Object.assign(document.createElement('canvas'), { width: s, height: s }), g = c.getContext('2d'); let f = g.createRadialGradient(s * 0.42, s * 0.3, s * 0.04, s * 0.5, s * 0.5, s * 0.56);
   f.addColorStop(0, light); f.addColorStop(0.45, mid); f.addColorStop(1, dark); g.fillStyle = f; g.fillRect(0, 0, s, s);
