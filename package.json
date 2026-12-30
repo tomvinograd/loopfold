@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test tests/engine.test.mjs tests/synth.test.mjs tests/lesson.test.mjs tests/chart.test.mjs"
+    "test": "node --test tests/engine.test.mjs tests/synth.test.mjs tests/lesson.test.mjs tests/chart.test.mjs tests/piano.test.mjs"
   },
   "devDependencies": {
     "@fontsource/familjen-grotesk": "^6.0.2",

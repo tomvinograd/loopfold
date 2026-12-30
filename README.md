@@ -1,8 +1,15 @@
 # Loopfold
 
-A rhythm game for phones with no falling notes. The screen is divided into panes. Each pane has its own motion and plays its own kind of sound. A pane that was played well locks and goes on by itself, while a new one opens. In the drop, all panes become one machine.
+Turns a song into falling notes on a piano, for phones. The music is the song itself. It goes on only as far as the notes that were played: stop playing, and it stops; press the right key, and it goes on from that note.
 
 Play: https://tomvinograd.github.io/loopfold/
+
+- `src/piano.js` makes the notes. Which moments get one is Keyfall's choice (`src/analyze.cjs`); `src/pitch.js` finds the key of each. The same sound is always the same key. The picture is moved by up to half an octave so that the song lies on the white keys, and notes outside the keyboard move by whole octaves; the sound is never changed. Gold = the tune, teal = bass and drums.
+- `src/player.js` the rules, `src/keys.js` the picture. `tests/keys.mjs` plays with real touches and checks that the song really falls silent. `tests/piano.test.mjs` checks the notes on a song whose notes are known: nearly all are right where the tune is alone, about 6 of 10 where an arpeggio of the same loudness plays at the same moments.
+
+## With panes
+
+The first form of the game, still there for every song: the screen is divided into panes, each with its own motion for its own kind of sound. A pane that was played well locks and goes on by itself, while a new one opens. In the drop, all panes become one machine.
 
 | Motion | What you do | What it stands for |
 |---|---|---|

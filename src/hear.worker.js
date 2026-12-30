@@ -1,3 +1,3 @@
-// Listens to a whole song (one channel, 22050 a second). The ear itself is Keyfall's, copied to analyze.cjs.
-import A from './analyze.cjs'; import { slim } from './chart.js';
-onmessage = e => { try { postMessage({ heard: slim(A.listen(e.data)) }); } catch (x) { postMessage({ error: String(x) }); } };
+// Listens to a whole song (one channel, 22050 a second). The ear and the choice of notes are Keyfall's, copied to analyze.cjs.
+import A from './analyze.cjs'; import { slim } from './chart.js'; import { makePiano, PIANO } from './piano.js';
+onmessage = e => { try { const tell = p => postMessage({ part: p }), L = A.listen(e.data); tell(0.55); const maps = PIANO.map((v, i) => { const m = A.makeMap(L, v.map); tell(0.55 + 0.06 * (i + 1)); return m; }); const piano = makePiano(e.data, L, maps, p => tell(0.73 + 0.27 * p)); let heard = null; try { heard = slim(L); } catch {} postMessage({ heard, piano }); } catch (x) { postMessage({ error: String(x) }); } };
