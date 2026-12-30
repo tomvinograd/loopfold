@@ -9,7 +9,7 @@ self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => P
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('loopfold-') && k !== CACHE && k !== 'loopfold-in').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method === 'POST' && new URL(e.request.url).pathname.endsWith('/share')) return e.respondWith(shared(e.request));
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin || new URL(e.request.url).pathname.endsWith('.apk')) return;   // the app is a download, not a page
   e.respondWith(caches.open(CACHE).then(c => c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
 });
 // The phone's Share menu sends a music file or a link here. The file waits in a cache until the page takes it.

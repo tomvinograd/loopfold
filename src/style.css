@@ -19,6 +19,7 @@ h2{font-weight:700;font-size:44px;line-height:1;letter-spacing:-.03em}
 #title p{max-width:19em;font-size:18px;margin-top:14px}
 .big{background:var(--ink);border:0;padding:19px;font-weight:700;font-size:21px;border-radius:4px}.sheet .big{background:var(--cream);color:var(--ink)}
 .quiet{background:none;border:0;padding:12px;font-weight:600}
+a.big{display:block;text-align:center;text-decoration:none}#app p{margin-bottom:10px;color:var(--cream)}
 .big:active,.quiet:active,.tune button:active{transform:translateY(1px);opacity:.85}button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 small{font-size:13px;opacity:.75;text-align:center;font-variant-numeric:tabular-nums}
 .sheet{background:var(--ink);max-width:none;padding-left:max(24px,calc(50% - 206px));padding-right:max(24px,calc(50% - 206px))}

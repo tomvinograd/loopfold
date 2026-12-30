@@ -1,15 +1,15 @@
 // Keeps the game on the device: it opens at once, also with no network. build.mjs writes a new cache name for every change.
-const CACHE = 'loopfold-8a99dd32149b', FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'loopfold-e820bdcbf6ae', FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(async f => {
   const r = await fetch(new Request(f, { cache: 'reload' })); if (!r.ok) throw new Error(f);
   // The site's servers can still hand out the page before this one for a while. Then try again later.
-  if (f === './' && !(await r.clone().text()).includes('content="8a99dd32149b"')) throw new Error('old page'); await c.put(f, r);
+  if (f === './' && !(await r.clone().text()).includes('content="e820bdcbf6ae"')) throw new Error('old page'); await c.put(f, r);
 }))).then(() => self.skipWaiting())));
 // Other games live on the same address: only this game's old copies are removed.
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('loopfold-') && k !== CACHE && k !== 'loopfold-in').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method === 'POST' && new URL(e.request.url).pathname.endsWith('/share')) return e.respondWith(shared(e.request));
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin || new URL(e.request.url).pathname.endsWith('.apk')) return;   // the app is a download, not a page
   e.respondWith(caches.open(CACHE).then(c => c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
 });
 // The phone's Share menu sends a music file or a link here. The file waits in a cache until the page takes it.
